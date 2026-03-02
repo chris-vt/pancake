@@ -1,0 +1,36 @@
+name = "MMRV004"
+
+[[conditions]]
+short = "AgeAtLeast1"
+long = "Patient is aged at least 1 year at achievement date"
+logic = "PPED - PAT_DOB >= 365"
+
+[[conditions]]
+short = "AgeUnder6"
+long = "Patient is aged under 6 years (2190 days) at achievement date"
+logic = "PPED - PAT_DOB < 2190"
+
+[[conditions]]
+short = "Vac1Prior"
+long = "Dose 1 was received before the period started"
+logic = "FIRSTALLVAC_DAT < PPSD"
+
+[[conditions]]
+short = "Vac2Prior"
+long = "Dose 2 was received before the period started"
+logic = "SECONDALLVAC_DAT < PPSD"
+
+[[conditions]]
+short = "GP_AfterStart"
+long = "GP vaccination occurred after Payment Period Start Date"
+logic = "FIRSTALLVAC_DAT > PPSD"
+
+[[conditions]]
+short = "GP_BeforeEnd"
+long = "GP vaccination occurred on or before Payment Period End Date"
+logic = "FIRSTALLVAC_DAT <= PPED"
+
+[[conditions]]
+short = "GP_AgeUnder6"
+long = "GP vaccination was administered before the patient turned 6"
+logic = "FIRSTALLVAC_DAT < (PAT_DOB + 2190)"

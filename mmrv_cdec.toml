@@ -1,0 +1,169 @@
+name = "MMRV"
+
+# --- VARIABLES ---
+[[variables]]
+name = "ACHV_DAT"
+desc = "The achievement date / reference date"
+
+[[variables]]
+name = "PAT_DOB"
+desc = "Patient Date of Birth"
+
+[[variables]]
+name = "REG_DAT"
+desc = "Latest GMS registration date"
+
+[[variables]]
+name = "DEREG_DAT"
+desc = "Earliest deregistration date after registration"
+
+[[variables]]
+name = "PPED"
+desc = "Payment Period End Date"
+
+[[variables]]
+name = "PPSD"
+desc = "Payment Period Start Date"
+
+
+# PRE-12 MONTH VARIABLES
+[[variables]]
+name = "PREVAC1_DAT"
+desc = "Earliest first MMR < 12m"
+
+[[variables]]
+name = "PREVAC2_DAT"
+desc = "Earliest second MMR < 12m"
+
+[[variables]]
+name = "PREVACDRUG_DAT"
+desc = "Earliest MMR drug code < 12m"
+
+[[variables]]
+name = "PREVACOHP_DAT"
+desc = "Earliest Other Provider MMR < 12m"
+
+[[variables]]
+name = "PREMMRVVAC1_DAT"
+desc = "Earliest first MMRV < 12m"
+
+[[variables]]
+name = "PREMMRVVAC2_DAT"
+desc = "Earliest second MMRV < 12m"
+
+[[variables]]
+name = "PREMMRVVACDRUG_DAT"
+desc = "Earliest MMRV drug code < 12m"
+
+[[variables]]
+name = "PREVAC_DAT"
+desc = "Master earliest dose < 12m"
+
+# POST-12 MONTH VARIABLES (Dose 1)
+[[variables]]
+name = "MMRVAC1_DAT"
+desc = "Earliest first MMR >= 12m"
+
+[[variables]]
+name = "MMRVACDRUG1_DAT"
+desc = "Earliest MMR drug code >= 12m"
+
+[[variables]]
+name = "MMROHPVAC1_DAT"
+desc = "Earliest OHP MMR >= 12m"
+
+[[variables]]
+name = "MMRVVAC1_DAT"
+desc = "Earliest first MMRV >= 12m"
+
+[[variables]]
+name = "MMRVVACDRUG1_DAT"
+desc = "Earliest MMRV drug code >= 12m"
+
+[[variables]]
+name = "FIRSTALLVAC_DAT"
+desc = "The master FIRST post-12m dose date"
+
+[[variables]]
+name = "FIRSTVACMMR_DAT"
+desc = "Earliest MMR only post-12m"
+
+[[variables]]
+name = "FIRSTVACMMRB_DAT"
+desc = "Specific MMR sync date"
+
+# POST-12 MONTH VARIABLES (Dose 2)
+[[variables]]
+name = "MMRVAC2_DAT"
+desc = "Second MMR > FIRSTALLVAC"
+
+[[variables]]
+name = "MMRVACDRUG2_DAT"
+desc = "Second MMR drug code > FIRSTALLVAC"
+
+[[variables]]
+name = "MMRVVAC2_DAT"
+desc = "Second MMRV > FIRSTALLVAC"
+
+[[variables]]
+name = "MMRVVACDRUG2_DAT"
+desc = "Second MMRV drug code > FIRSTALLVAC"
+
+[[variables]]
+name = "MMROHPVAC2_DAT"
+desc = "Second OHP MMR > FIRSTALLVAC"
+
+[[variables]]
+name = "MMRVAC1B_DAT"
+desc = "Second MMR (coded as first) > FIRSTALLVAC"
+
+[[variables]]
+name = "MMRVVAC1B_DAT"
+desc = "Second MMRV (coded as first) > FIRSTALLVAC"
+
+[[variables]]
+name = "SECONDALLVAC_DAT"
+desc = "The master SECOND post-12m dose date"
+
+[[variables]]
+name = "SECONDMMRVACA_DAT"
+desc = "Second MMR sync date"
+
+[[variables]]
+name = "SECONDMMRVACB_DAT"
+desc = "Return date if sync'd with second master"
+
+# --- CONSTRAINTS (The Extractions Logic) ---
+[constraints]
+constraints = [
+    # General Logic
+    "REG_DAT <= ACHV_DAT",
+    "DEREG_DAT > REG_DAT",
+    "PPED == 2024-03-31",
+    "PPSD == 2024-02-28",
+    "REG_DAT > PAT_DOB",
+    
+    # Pre-12 Month Master
+    "PREVAC_DAT == EO(PREVAC1_DAT, PREVAC2_DAT, PREVACOHP_DAT, PREVACDRUG_DAT, PREMMRVVAC1_DAT, PREMMRVVAC2_DAT, PREMMRVVACDRUG_DAT)",
+    "PREVAC_DAT>REG_DAT",
+    
+    # Post-12 Month Master (Dose 1)
+    "FIRSTALLVAC_DAT == EO(MMRVAC1_DAT, MMROHPVAC1_DAT, MMRVACDRUG1_DAT, MMRVVAC1_DAT, MMRVVACDRUG1_DAT)",
+    
+    # Post-12 Month MMR Only Master
+    "FIRSTVACMMR_DAT == EO(MMRVAC1_DAT, MMRVACDRUG1_DAT, MMROHPVAC1_DAT)",
+    
+    # Synchronicity Logic (If FIRST MMR is same as FIRST ANY, return date, else Null)
+    "FIRSTVACMMRB_DAT == If(And(FIRSTVACMMR_DAT != Null, FIRSTVACMMR_DAT == FIRSTALLVAC_DAT), FIRSTVACMMR_DAT, Null)",
+    
+    # Post-12 Month Master (Dose 2)
+    "SECONDALLVAC_DAT == EO(MMRVAC1B_DAT, MMRVAC2_DAT, MMRVACDRUG2_DAT, MMRVVAC1B_DAT, MMRVVAC2_DAT, MMRVVACDRUG2_DAT, MMROHPVAC2_DAT)",
+    
+    # Second MMR sync date
+    "SECONDMMRVACA_DAT == EO(MMRVAC1_DAT, MMRVAC2_DAT)", # Using logic from table
+    "SECONDMMRVACB_DAT == If(And(SECONDMMRVACA_DAT != Null, SECONDMMRVACA_DAT == SECONDALLVAC_DAT), SECONDMMRVACA_DAT, Null)",
+
+    # Physical Reality/Consistency
+    "FIRSTALLVAC_DAT >= (PAT_DOB + 365)",
+    "SECONDALLVAC_DAT > FIRSTALLVAC_DAT"
+]
